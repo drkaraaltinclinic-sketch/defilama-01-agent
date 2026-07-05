@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DEFILAMA-01 · Liquidity Flow</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a1204;--surface:#14200a;--border:#2c4212;--dim:#3a5618;--muted:#4c7020;
+  --soft:#7aa838;--bright:#b0d878;--white:#dcf8ae;--hi:#f0ffd6;
+  --green:#27c97a;--red:#e05050;--amber:#e8a020;--blue:#4a90d9;--lime:#84cc16;--purple:#a78bfa;
+}
+body{background:var(--bg);color:var(--white);font-family:'SF Mono','Fira Code','Courier New',monospace;font-size:11px;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.titlebar{background:#060c02;border-bottom:1px solid var(--border);padding:9px 16px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.dots{display:flex;gap:6px}.dot{width:12px;height:12px;border-radius:50%}
+.agent-id{color:var(--soft);font-size:10px;letter-spacing:.1em;display:flex;align-items:center;gap:8px;flex:1;margin-left:6px}
+.badge{font-size:9px;padding:2px 8px;border-radius:3px;letter-spacing:.1em;font-weight:700}
+.b-live{background:rgba(39,201,122,.1);border:1px solid rgba(39,201,122,.25);color:var(--green)}
+.b-llama{background:rgba(132,204,22,.12);border:1px solid rgba(132,204,22,.3);color:var(--lime)}
+.b-warn{background:rgba(232,160,32,.1);border:1px solid rgba(232,160,32,.25);color:var(--amber)}
+#uptime{margin-left:auto;color:var(--muted);font-size:9px}
+.layout{display:grid;grid-template-columns:270px 1fr 250px;flex:1;overflow:hidden;min-height:0}
+.col{display:flex;flex-direction:column;overflow:hidden}
+.col-mid{border-left:1px solid var(--border);border-right:1px solid var(--border)}
+.phdr{background:#060c02;border-bottom:1px solid var(--border);padding:6px 10px;display:flex;align-items:center;gap:6px;color:var(--soft);font-size:9px;letter-spacing:.12em;flex-shrink:0}
+.phdr i{font-size:13px}
+.phdr-pill{margin-left:auto;font-size:8px;padding:1px 6px;border-radius:2px;background:rgba(132,204,22,.12);color:var(--lime);border:1px solid rgba(132,204,22,.25)}
+.scroll{overflow-y:auto;flex:1}
+.scroll::-webkit-scrollbar{width:3px}
+.scroll::-webkit-scrollbar-thumb{background:var(--dim);border-radius:2px}
+.chain-row{padding:8px 10px;border-bottom:1px solid #0c1405}
+.ch-top{display:flex;align-items:center;gap:7px}
+.ch-name{color:var(--hi);font-size:11px;font-weight:800;flex:1}
+.ch-tvl{color:var(--bright);font-size:10px;font-weight:600}
+.ch-bar{height:4px;background:#14200a;border-radius:2px;overflow:hidden;margin-top:5px}
+.ch-fill{height:100%;border-radius:2px;background:var(--lime);transition:width .5s}
+.ch-sub{display:flex;justify-content:space-between;font-size:8px;color:var(--muted);margin-top:3px}
+.ov-wrap{padding:12px 14px;border-bottom:1px solid var(--border);flex-shrink:0}
+.ov-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.ov-cell{background:var(--surface);border:1px solid var(--border);border-radius:5px;padding:8px 10px}
+.ov-label{color:var(--muted);font-size:8px;letter-spacing:.1em;text-transform:uppercase}
+.ov-val{color:var(--hi);font-size:14px;font-weight:800;margin-top:4px}
+.ov-sub{font-size:8px;margin-top:2px}
+.proto-row{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid #0c1405;font-size:10px}
+.p-name{color:var(--hi);font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p-cat{font-size:7px;padding:1px 5px;border-radius:2px;background:rgba(132,204,22,.1);color:var(--soft);border:1px solid var(--dim)}
+.p-tvl{color:var(--bright);min-width:64px;text-align:right}
+.p-chg{min-width:56px;text-align:right;font-size:9px}
+.ev{display:flex;gap:7px;align-items:flex-start;padding:4px 10px;border-bottom:1px solid #0a1004;animation:slide .2s ease}
+@keyframes slide{from{opacity:0;transform:translateX(-5px)}to{opacity:1;transform:none}}
+.ev-ts{color:var(--muted);font-size:8px;flex-shrink:0;margin-top:1px;min-width:50px}
+.ev-tag{font-size:8px;padding:1px 5px;border-radius:2px;flex-shrink:0;letter-spacing:.07em;font-weight:700;min-width:52px;text-align:center}
+.ev-body{color:var(--bright);font-size:9px;line-height:1.5;flex:1;word-break:break-word}
+.ev-body b{color:var(--hi)}
+.t-llama{background:rgba(132,204,22,.12);color:var(--lime);border:1px solid rgba(132,204,22,.25)}
+.t-chain{background:rgba(74,144,217,.12);color:var(--blue);border:1px solid rgba(74,144,217,.25)}
+.t-alert{background:rgba(224,80,80,.15);color:var(--red);border:1px solid rgba(224,80,80,.3)}
+.t-sys{background:rgba(76,112,32,.3);color:var(--soft);border:1px solid var(--dim)}
+.alert-card{margin:7px;border:1px solid rgba(232,160,32,.3);border-radius:6px;padding:8px 10px}
+.ac-type{font-size:9px;font-weight:800}
+.ac-body{font-size:8px;color:var(--soft);margin-top:4px;line-height:1.6}
+.scan-btn{margin:10px;padding:9px;border:1px solid rgba(132,204,22,.4);background:rgba(132,204,22,.1);color:var(--lime);border-radius:5px;font-family:inherit;font-size:10px;font-weight:700;letter-spacing:.08em;cursor:pointer;transition:all .15s}
+.scan-btn:hover{background:rgba(132,204,22,.2)}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--border);flex-shrink:0}
+.stat-item{padding:7px 10px;border-right:1px solid var(--border);text-align:center}
+.stat-item:last-child{border-right:none}
+.stat-num{color:var(--hi);font-size:14px;font-weight:700}
+.stat-lbl{color:var(--muted);font-size:8px;margin-top:2px}
+.bottombar{background:#060c02;border-top:1px solid var(--border);padding:6px 16px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.bb{font-size:9px;color:var(--muted);display:flex;align-items:center;gap:5px}
+.bb b{color:var(--soft)}.bb-sep{color:var(--dim)}
+.pulse{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.empty{padding:20px;text-align:center;color:var(--muted);font-size:10px;line-height:1.8}
+.up{color:var(--green)}.dn{color:var(--red)}
+</style>
+</head>
+<body>
+
+<div class="titlebar">
+  <div class="dots"><div class="dot" style="background:#ff5f57"></div><div class="dot" style="background:#febc2e"></div><div class="dot" style="background:#28c840"></div></div>
+  <div class="agent-id">
+    <span style="color:var(--soft)">agent://</span><span style="color:var(--lime)">DEFILAMA-01</span>
+    <span style="color:var(--dim)">—</span>
+    <span style="color:var(--muted)">TVL & Liquidity Flow · DeFiLlama (free)</span>
+    <span class="badge b-live" id="main-badge">CONNECTING</span>
+    <span class="badge b-llama">FOLLOW THE MONEY</span>
+  </div>
+  <span id="uptime">UP: 00:00:00</span>
+</div>
+
+<div class="layout">
+  <div class="col">
+    <div class="phdr"><i class="ti ti-link"></i> CHAINS BY TVL <span class="phdr-pill" id="chain-count">0</span></div>
+    <div class="scroll" id="chain-list"><div class="empty"><span class="pulse" style="margin-right:6px"></span>First cycle running...</div></div>
+  </div>
+
+  <div class="col col-mid">
+    <div class="ov-wrap">
+      <div style="font-size:9px;color:var(--muted);letter-spacing:.15em;margin-bottom:10px">DEFI LIQUIDITY OVERVIEW</div>
+      <div class="ov-grid">
+        <div class="ov-cell"><div class="ov-label">Total TVL</div><div class="ov-val" id="ov-tvl">—</div><div class="ov-sub" id="ov-chains" style="color:var(--muted)">— chains</div></div>
+        <div class="ov-cell"><div class="ov-label">Stablecoins</div><div class="ov-val" id="ov-stables">—</div><div class="ov-sub" id="ov-stables-chg">—</div></div>
+        <div class="ov-cell"><div class="ov-label">Stables 7d Tide</div><div class="ov-val" id="ov-tide">—</div><div class="ov-sub" style="color:var(--muted)">dry powder flow</div></div>
+        <div class="ov-cell"><div class="ov-label">DEX Vol 24h</div><div class="ov-val" id="ov-dex">—</div><div class="ov-sub" id="ov-dex-chg">—</div></div>
+      </div>
+    </div>
+    <div class="phdr"><i class="ti ti-building-bank"></i> TOP PROTOCOLS <span class="phdr-pill" id="proto-count">0</span></div>
+    <div class="scroll" id="proto-list" style="max-height:32%"><div class="empty">Loading protocols...</div></div>
+    <div class="phdr" style="border-top:1px solid var(--border)"><i class="ti ti-satellite"></i> LIQUIDITY EVENT BUS <span class="phdr-pill" id="ev-count">0 events</span></div>
+    <div class="scroll" id="event-stream"><div class="empty">Connecting...</div></div>
+    <div class="stats-row">
+      <div class="stat-item"><div class="stat-num" id="st-cycles">0</div><div class="stat-lbl">cycles</div></div>
+      <div class="stat-item"><div class="stat-num" id="st-alerts">0</div><div class="stat-lbl">alerts</div></div>
+      <div class="stat-item"><div class="stat-num" id="st-protos">0</div><div class="stat-lbl">protocols</div></div>
+      <div class="stat-item"><div class="stat-num" id="st-gecko" style="color:var(--red)">OFF</div><div class="stat-lbl">network link</div></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="phdr"><i class="ti ti-droplet"></i> FLOW ALERTS</div>
+    <div class="scroll" id="alert-list"><div class="empty">TVL inflows/outflows and stablecoin tide alerts appear here</div></div>
+    <button class="scan-btn" onclick="scanNow()"><i class="ti ti-refresh"></i> REFRESH NOW</button>
+  </div>
+</div>
+
+<div class="bottombar">
+  <div class="bb"><span class="pulse" id="bb-pulse"></span> <b id="bb-status">CONNECTING</b></div>
+  <span class="bb-sep">|</span>
+  <div class="bb">SOURCE <b>DeFiLlama</b></div>
+  <span class="bb-sep">|</span>
+  <div class="bb">GECKO <b id="bb-gecko" style="color:var(--red)">OFFLINE</b></div>
+  <span class="bb-sep">|</span>
+  <div class="bb">TVL <b id="bb-tvl">—</b></div>
+  <span class="bb-sep">|</span>
+  <div class="bb" style="margin-left:auto">DEFILAMA-01 v1.0.0 · Railway</div>
+</div>
+
+<script>
+let ws=null, chains=[], protos=[];
+let evTotal=0, alertTotal=0, cycleTotal=0, uptimeSec=0;
+
+function ts(){return new Date().toLocaleTimeString('en-US',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+function fmtB(n){if(!n&&n!==0)return '—';return n>=1e9?'$'+(n/1e9).toFixed(2)+'B':n>=1e6?'$'+(n/1e6).toFixed(1)+'M':'$'+Math.round(n).toLocaleString()}
+function fmtP(n){return (n>=0?'+':'')+Number(n).toFixed(2)+'%'}
+
+function pushEvent(type,tagClass,body){
+  const s=document.getElementById('event-stream');
+  if(s.children.length===1&&s.children[0].className==='empty')s.innerHTML='';
+  const d=document.createElement('div');d.className='ev';
+  d.innerHTML=`<span class="ev-ts">${ts()}</span><span class="ev-tag ${tagClass}">${type}</span><span class="ev-body">${body}</span>`;
+  s.insertBefore(d,s.firstChild);
+  if(s.children.length>70)s.removeChild(s.lastChild);
+  evTotal++;document.getElementById('ev-count').textContent=evTotal+' events';
+}
+
+function renderChains(){
+  const el=document.getElementById('chain-list');
+  if(!chains.length)return;
+  el.innerHTML='';
+  const maxD=chains[0]?.dominance||1;
+  chains.forEach(c=>{
+    const row=document.createElement('div');row.className='chain-row';
+    row.innerHTML=`
+      <div class="ch-top"><span class="ch-name">${c.name}</span><span class="ch-tvl">${fmtB(c.tvl)}</span></div>
+      <div class="ch-bar"><div class="ch-fill" style="width:${(c.dominance/maxD)*100}%"></div></div>
+      <div class="ch-sub"><span>${c.dominance}% dominance</span><span class="${c.cycleDeltaPct>0?'up':c.cycleDeltaPct<0?'dn':''}">${c.cycleDeltaPct?fmtP(c.cycleDeltaPct)+'/cycle':''}</span></div>`;
+    el.appendChild(row);
+  });
+  document.getElementById('chain-count').textContent=chains.length+' chains';
+}
+
+function renderProtos(){
+  const el=document.getElementById('proto-list');
+  if(!protos.length)return;
+  el.innerHTML='';
+  protos.forEach(p=>{
+    const row=document.createElement('div');row.className='proto-row';
+    row.innerHTML=`
+      <span class="p-name">${p.name}</span>
+      <span class="p-cat">${p.category||''}</span>
+      <span class="p-tvl">${fmtB(p.tvl)}</span>
+      <span class="p-chg ${p.change1d>0?'up':p.change1d<0?'dn':''}">${p.change1d!=null?fmtP(p.change1d):'—'}</span>`;
+    el.appendChild(row);
+  });
+  document.getElementById('proto-count').textContent=protos.length;
+  document.getElementById('st-protos').textContent=protos.length;
+}
+
+function updateOverview(o){
+  if(!o)return;
+  document.getElementById('ov-tvl').textContent=fmtB(o.totalTvl);
+  document.getElementById('bb-tvl').textContent=fmtB(o.totalTvl);
+  document.getElementById('ov-chains').textContent=o.chainCount+' chains';
+  document.getElementById('ov-stables').textContent=fmtB(o.stables);
+  const s1=document.getElementById('ov-stables-chg');
+  s1.textContent=fmtP(o.stables1d)+' 1d';s1.className='ov-sub '+(o.stables1d>=0?'up':'dn');
+  const t=document.getElementById('ov-tide');
+  t.textContent=fmtP(o.stables7d);t.style.color=o.stables7d>=0?'var(--green)':'var(--red)';
+  document.getElementById('ov-dex').textContent=o.dexVol24h?fmtB(o.dexVol24h):'—';
+  const dx=document.getElementById('ov-dex-chg');
+  if(o.dexChange1d!=null){dx.textContent=fmtP(o.dexChange1d)+' 1d';dx.className='ov-sub '+(o.dexChange1d>=0?'up':'dn');}
+}
+
+function addAlert(d){
+  const el=document.getElementById('alert-list');
+  if(el.children.length===1&&el.children[0].className==='empty')el.innerHTML='';
+  const c=document.createElement('div');c.className='alert-card';
+  const col=d.type.includes('INFLOW')||d.type.includes('MINTING')?'var(--green)':'var(--red)';
+  c.innerHTML=`<div class="ac-type" style="color:${col}">${d.type}</div>
+    <div class="ac-body"><b style="color:var(--hi)">${d.asset}</b> — ${d.message}<br><span style="color:var(--amber)">${d.recommendation||''}</span></div>`;
+  el.insertBefore(c,el.firstChild);
+  if(el.children.length>25)el.removeChild(el.lastChild);
+}
+
+function scanNow(){if(ws?.readyState===1)ws.send(JSON.stringify({type:'SCAN'}));}
+function setGecko(on){
+  document.getElementById('bb-gecko').textContent=on?'LIVE':'OFFLINE';
+  document.getElementById('bb-gecko').style.color=on?'var(--green)':'var(--red)';
+  document.getElementById('st-gecko').textContent=on?'ON':'OFF';
+  document.getElementById('st-gecko').style.color=on?'var(--green)':'var(--red)';
+}
+
+function handleEvent(ev){
+  const d=ev.data;
+  switch(ev.topic){
+    case 'llama.handshake':
+      setStatus('LIVE','var(--green)');setGecko(d.geckoConnected);
+      if(d.overview)updateOverview(d.overview);
+      if(d.chains){chains=d.chains;renderChains();}
+      if(d.protocols){protos=d.protocols;renderProtos();}
+      if(d.stats){cycleTotal=d.stats.cycles||0;alertTotal=d.stats.alerts||0;
+        document.getElementById('st-cycles').textContent=cycleTotal;
+        document.getElementById('st-alerts').textContent=alertTotal;}
+      pushEvent('SYS','t-sys','Connected to <b>DEFILAMA-01</b>');
+      break;
+    case 'llama.overview':
+      updateOverview(d);
+      pushEvent('LLAMA','t-llama',`TVL <b>${fmtB(d.totalTvl)}</b> · stables ${fmtB(d.stables)} (${fmtP(d.stables1d)} 1d) · DEX ${d.dexVol24h?fmtB(d.dexVol24h):'—'}`);
+      break;
+    case 'llama.chain':
+      const i=chains.findIndex(c=>c.name===d.name);
+      if(i>=0)chains[i]=d;else chains.push(d);
+      chains.sort((a,b)=>b.tvl-a.tvl);renderChains();
+      break;
+    case 'llama.alert':
+      alertTotal++;document.getElementById('st-alerts').textContent=alertTotal;
+      addAlert(d);
+      pushEvent('ALERT','t-alert',`<b>${d.asset}</b> ${d.type} — ${d.message}`);
+      break;
+    case 'llama.cycle.start':pushEvent('SYS','t-sys',`Cycle #${d.cycle} started`);break;
+    case 'llama.cycle.complete':
+      cycleTotal=d.cycle;document.getElementById('st-cycles').textContent=cycleTotal;
+      pushEvent('SYS','t-sys',`Cycle #${d.cycle} — TVL <b>${d.tvl}</b> · ${d.chains} chains · ${d.protocols} protocols`);
+      break;
+    case 'llama.error':pushEvent('ALERT','t-alert',`<b>ERROR:</b> ${d.message}`);break;
+    case 'llama.gecko.connected':setGecko(true);break;
+    case 'llama.gecko.disconnected':setGecko(false);break;
+  }
+}
+
+function setStatus(txt,col){
+  const b=document.getElementById('main-badge');
+  b.textContent=txt;b.className='badge '+(txt==='LIVE'?'b-live':'b-warn');
+  document.getElementById('bb-status').textContent=txt;
+  document.getElementById('bb-pulse').style.background=col;
+}
+
+function connect(){
+  const proto=location.protocol==='https:'?'wss':'ws';
+  ws=new WebSocket(`${proto}://${location.host}/?agent=DASHBOARD`);
+  ws.onopen=()=>setStatus('LIVE','var(--green)');
+  ws.onmessage=e=>{try{handleEvent(JSON.parse(e.data));}catch(err){}};
+  ws.onclose=()=>{setStatus('RECONNECTING','var(--amber)');setTimeout(connect,4000);};
+  ws.onerror=()=>setStatus('ERROR','var(--red)');
+  setInterval(()=>{if(ws?.readyState===1)ws.send(JSON.stringify({type:'PING'}));},20000);
+}
+
+setInterval(()=>{
+  uptimeSec++;
+  const h=Math.floor(uptimeSec/3600).toString().padStart(2,'0');
+  const m=Math.floor((uptimeSec%3600)/60).toString().padStart(2,'0');
+  const s=(uptimeSec%60).toString().padStart(2,'0');
+  document.getElementById('uptime').textContent=`UP: ${h}:${m}:${s}`;
+},1000);
+
+connect();
+</script>
+</body>
+</html>
